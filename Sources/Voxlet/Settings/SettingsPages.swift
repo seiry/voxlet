@@ -352,7 +352,7 @@ struct AboutSettingsPage: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "dev"
-        let build = info?["CFBundleVersion"] as? String ?? "0"
+        let build = info?["VoxletCommit"] as? String ?? info?["CFBundleVersion"] as? String ?? "0"
         return "\(short) (\(build))"
     }
 
