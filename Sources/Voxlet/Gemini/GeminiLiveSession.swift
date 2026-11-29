@@ -15,6 +15,8 @@ struct GeminiLiveResult {
     var usage: GeminiUsage
     var audioSeconds: Double
     var finishReason: String
+    /// Set when the session broke off: the text is what was transcribed before that.
+    var interruption: String?
 }
 
 struct VoxletError: LocalizedError {
@@ -33,8 +35,11 @@ final class GeminiLiveSession: NSObject, URLSessionWebSocketDelegate {
 
     var onSetupComplete: (() -> Void)?
     var onTranscript: ((String) -> Void)?
-    /// A failure while still recording, before finish() was called.
+    /// A failure while still recording, before finish() was called. Also reports a break-off that left text
+    /// behind when `onInterrupted` is not set.
     var onFailure: ((Error) -> Void)?
+    /// The session broke off while still recording, after some speech was transcribed.
+    var onInterrupted: ((GeminiLiveResult) -> Void)?
     /// Raw usageMetadata objects, for the self-test log.
     var onRawUsage: (([String: Any]) -> Void)?
 
@@ -104,6 +109,7 @@ final class GeminiLiveSession: NSObject, URLSessionWebSocketDelegate {
             finishCompletion = nil
             onTranscript = nil
             onFailure = nil
+            onInterrupted = nil
             teardown()
         }
     }
@@ -261,12 +267,8 @@ final class GeminiLiveSession: NSObject, URLSessionWebSocketDelegate {
 
     fileprivate func handleClose(code: Int?, reason: String?) {
         guard !isClosed else { return }
-        if finishRequested {
-            if mergedText.isEmpty, let code, code != 1000 {
-                fail(Self.closeError(code: code, reason: reason))
-            } else {
-                complete(reason: "socket-closed")
-            }
+        if finishRequested, code == nil || code == 1000 {
+            complete(reason: "socket-closed")
         } else {
             fail(Self.closeError(code: code, reason: reason))
         }
@@ -278,6 +280,31 @@ final class GeminiLiveSession: NSObject, URLSessionWebSocketDelegate {
             return
         }
         finishCompletion = nil
+        let result = makeResult(reason: reason, interruption: nil)
+        teardown()
+        DispatchQueue.main.async { completion(.success(result)) }
+    }
+
+    /// Ends the session on an error, handing on whatever was transcribed before it rather than dropping it.
+    private func fail(_ error: Error) {
+        let salvaged = mergedText.isEmpty ? nil : makeResult(reason: "interrupted", interruption: error.localizedDescription)
+        let completion = finishCompletion
+        let failure = onFailure
+        let interrupted = onInterrupted
+        finishCompletion = nil
+        teardown()
+        DispatchQueue.main.async {
+            if let completion {
+                completion(salvaged.map { .success($0) } ?? .failure(error))
+            } else if let salvaged, let interrupted {
+                interrupted(salvaged)
+            } else {
+                failure?(error)
+            }
+        }
+    }
+
+    private func makeResult(reason: String, interruption: String?) -> GeminiLiveResult {
         var finalUsage = usage
         let seconds = Double(sentBytes) / Self.bytesPerSecond
         let text = mergedText
@@ -285,23 +312,9 @@ final class GeminiLiveSession: NSObject, URLSessionWebSocketDelegate {
             finalUsage.audioInputTokens = Int((seconds * 25).rounded())
             finalUsage.outputTokens = TokenEstimate.textTokens(text)
         }
-        let result = GeminiLiveResult(text: text, usage: finalUsage, audioSeconds: seconds, finishReason: reason)
-        teardown()
-        DispatchQueue.main.async { completion(.success(result)) }
-    }
-
-    private func fail(_ error: Error) {
-        let completion = finishCompletion
-        let failure = onFailure
-        finishCompletion = nil
-        teardown()
-        DispatchQueue.main.async {
-            if let completion {
-                completion(.failure(error))
-            } else {
-                failure?(error)
-            }
-        }
+        return GeminiLiveResult(
+            text: text, usage: finalUsage, audioSeconds: seconds, finishReason: reason, interruption: interruption
+        )
     }
 
     private func teardown() {

@@ -63,6 +63,7 @@ final class RecordingController: ObservableObject {
         let session = GeminiLiveSession(config: config)
         session.onTranscript = { [weak self] text in self?.overlay.updateTranscript(text) }
         session.onFailure = { [weak self] error in self?.handleRuntimeFailure(error) }
+        session.onInterrupted = { [weak self] partial in self?.handleInterrupted(partial) }
         capture.onPCM = { [weak session] pcm in session?.sendAudio(pcm) }
         capture.onSpectrum = { [weak self] bands in self?.overlay.updateSpectrum(bands) }
 
@@ -86,7 +87,8 @@ final class RecordingController: ObservableObject {
         guard state == .recording, let session else { return }
         setState(.finishing)
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.stopDrainDelay) { [weak self] in
-            guard let self else { return }
+            // Esc or a broken connection may have ended this dictation during the drain.
+            guard let self, self.session === session else { return }
             self.capture.stop()
             self.overlay.showProcessing()
             Sounds.play()
@@ -108,21 +110,7 @@ final class RecordingController: ObservableObject {
         setState(.idle)
         switch result {
         case .success(let output):
-            UsageStore.shared.add(UsageRecord(
-                date: Date(),
-                audioSeconds: output.audioSeconds,
-                usage: output.usage,
-                characters: output.text.count
-            ))
-            let text = TranscriptionStyle.current.apply(to: output.text)
-            guard !text.isEmpty else {
-                overlay.showStatus(L10n.t("No speech recognized."))
-                return
-            }
-            overlay.hide()
-            if TextInserter.insert(text, target: targetApp) == .copiedOnly {
-                overlay.showStatus(L10n.t("Copied to clipboard. Grant Accessibility to paste automatically."), hideAfter: Self.errorStatusDuration)
-            }
+            deliver(output)
         case .failure(let error):
             overlay.showStatus(error.localizedDescription, hideAfter: Self.errorStatusDuration)
         }
@@ -134,6 +122,52 @@ final class RecordingController: ObservableObject {
         session = nil
         setState(.idle)
         overlay.showStatus(error.localizedDescription, hideAfter: Self.errorStatusDuration)
+    }
+
+    /// The connection broke off mid-recording: keep what was already said instead of discarding it.
+    private func handleInterrupted(_ partial: GeminiLiveResult) {
+        guard state != .idle else { return }
+        capture.stop()
+        session = nil
+        setState(.idle)
+        deliver(partial)
+    }
+
+    private func deliver(_ output: GeminiLiveResult) {
+        UsageStore.shared.add(UsageRecord(
+            date: Date(),
+            audioSeconds: output.audioSeconds,
+            usage: output.usage,
+            characters: output.text.count
+        ))
+        let text = TranscriptionStyle.current.apply(to: output.text)
+        guard !text.isEmpty else {
+            if let interruption = output.interruption {
+                overlay.showStatus(interruption, hideAfter: Self.errorStatusDuration)
+            } else {
+                overlay.showStatus(L10n.t("No speech recognized."))
+            }
+            return
+        }
+        overlay.hide()
+        TextInserter.insert(text, target: targetApp) { [weak self] outcome in
+            self?.report(outcome, interruption: output.interruption)
+        }
+    }
+
+    private func report(_ outcome: TextInserter.Outcome, interruption: String?) {
+        // A new dictation may already own the overlay by the time the paste check ends.
+        guard state == .idle else { return }
+        let message: String?
+        switch outcome {
+        case .copiedOnly:
+            message = L10n.t("Copied to clipboard. Grant Accessibility to paste automatically.")
+        case .notInserted:
+            message = L10n.t("The text did not appear where you were typing. It is on the clipboard; press ⌘V to paste.")
+        case .pasted:
+            message = interruption.map { L10n.format("Connection dropped (%@). Inserted what was transcribed before it.", $0) }
+        }
+        if let message { overlay.showStatus(message, hideAfter: Self.errorStatusDuration) }
     }
 
     private func setState(_ next: State) {

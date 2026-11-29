@@ -14,6 +14,12 @@ enum VoxletMain {
         if arguments.contains("--tap-selftest") {
             exit(TapSelfTest.run(arguments: arguments))
         }
+        if arguments.contains("--hotkey-selftest") {
+            exit(HotkeySelfTest.run(arguments: arguments))
+        }
+        if arguments.contains("--paste-selftest") {
+            exit(PasteSelfTest.run(arguments: arguments))
+        }
         if arguments.contains("--render-previews") {
             exit(PreviewRenderer.run(arguments: arguments))
         }

@@ -112,6 +112,9 @@ struct HotkeySettingsPage: View {
 
     private var recorderCaption: String? {
         if !HotkeyManager.shared.isTapInstalled {
+            if HotkeyManager.shared.keyEventsWithheld {
+                return L10n.t("macOS withholds key events from Voxlet. Allow it in Privacy & Security → Input Monitoring, then relaunch it.")
+            }
             return L10n.t("Grant Accessibility first; the shortcut and the recorder both need it.")
         }
         if recorder.isRecording {
