@@ -6,3 +6,5 @@ This product includes software adapted from Voxt
 Adapted parts: the settings window layout and palette, the recording overlay design, the hotkey rules
 (modifier-only and chord shortcuts, hold and tap behaviours), the paste-and-restore text insertion, and the
 Gemini Live setup payload and CJK-aware transcript joining (Sources/Voxlet/Gemini/TranscriptJoiner.swift).
+From Voxt 2's Swift helper: the paste check and full clipboard snapshot (Sources/Voxlet/Output/PasteCheck.swift,
+Clipboard.swift) and the event tap verification (Sources/Voxlet/Hotkey/EventTapValidation.swift).

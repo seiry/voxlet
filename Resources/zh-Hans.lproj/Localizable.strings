@@ -25,6 +25,7 @@
 "Confirm" = "确认";
 "Connected. Session ready in %d ms." = "连接成功，会话 %d 毫秒就绪。";
 "Connection closed by server (code %d)." = "服务器关闭了连接（代码 %d）。";
+"Connection dropped (%@). Inserted what was transcribed before it." = "连接中断（%@），已插入中断前识别出的文字。";
 "Connection lost. Check your network or proxy." = "连接已断开，请检查网络或代理。";
 "Copied to clipboard. Grant Accessibility to paste automatically." = "已复制到剪贴板。授予辅助功能权限后可自动粘贴。";
 "Corner Radius" = "圆角";
@@ -44,6 +45,8 @@
 "General" = "通用";
 "Google AI Studio" = "Google AI Studio";
 "Grant Accessibility first; the shortcut and the recorder both need it." = "请先授予辅助功能权限，快捷键和录制都需要它。";
+"macOS withholds key events from Voxlet. Allow it in Privacy & Security → Input Monitoring, then relaunch it." = "macOS 没有把按键事件交给 Voxlet。请在“隐私与安全性 → 输入监控”里允许它，然后重新打开 Voxlet。";
+"The text did not appear where you were typing. It is on the clipboard; press ⌘V to paste." = "文字没有出现在输入位置，已放到剪贴板，按 ⌘V 粘贴。";
 "Granted" = "已授权";
 "Hold the shortcut while you speak; release to transcribe." = "说话时按住快捷键，松开后转写。";
 "Hold to Talk" = "按住说话";

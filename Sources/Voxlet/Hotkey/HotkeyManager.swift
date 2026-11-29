@@ -30,6 +30,8 @@ final class HotkeyManager {
     }
 
     private(set) var isTapInstalled = false
+    /// Accessibility is granted but macOS withholds key events from the tap (Input Monitoring).
+    private(set) var keyEventsWithheld = false
 
     // Read on the tap thread, guarded by `lock`.
     private let lock = NSLock()
@@ -52,6 +54,11 @@ final class HotkeyManager {
     private var tap: CFMachPort?
     private var tapRunLoop: CFRunLoop?
     private var retryTimer: Timer?
+    private var trustTimer: Timer?
+
+    private static let tapMask: CGEventMask = (1 << CGEventType.keyDown.rawValue)
+        | (1 << CGEventType.keyUp.rawValue) | (1 << CGEventType.flagsChanged.rawValue)
+    private static let retryInterval: TimeInterval = 2
 
     private init() {}
 
@@ -77,25 +84,25 @@ final class HotkeyManager {
     func install() {
         reloadConfig()
         guard tap == nil else { return }
-        if !installTap() {
-            retryTimer?.invalidate()
-            retryTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
-                guard let self else { return timer.invalidate() }
-                if self.installTap() { timer.invalidate() }
-            }
+        if !installTap() { scheduleRetry() }
+    }
+
+    private func scheduleRetry() {
+        retryTimer?.invalidate()
+        retryTimer = Timer.scheduledTimer(withTimeInterval: Self.retryInterval, repeats: true) { [weak self] timer in
+            guard let self else { return timer.invalidate() }
+            if self.tap != nil || self.installTap() { timer.invalidate() }
         }
     }
 
     private func installTap() -> Bool {
-        guard AXIsProcessTrusted() else { return false }
-        let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
-            | (1 << CGEventType.flagsChanged.rawValue)
+        guard AXIsProcessTrusted(), let previousTaps = EventTapValidation.currentTaps() else { return false }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap,
             place: .tailAppendEventTap,
             options: .defaultTap,
-            eventsOfInterest: CGEventMask(mask),
+            eventsOfInterest: Self.tapMask,
             callback: { _, type, event, refcon in
                 guard let refcon else { return Unmanaged.passUnretained(event) }
                 let manager = Unmanaged<HotkeyManager>.fromOpaque(refcon).takeUnretainedValue()
@@ -104,6 +111,23 @@ final class HotkeyManager {
             userInfo: refcon
         ) else { return false }
 
+        CGEvent.tapEnable(tap: tap, enable: false)
+        guard let installedTaps = EventTapValidation.currentTaps() else {
+            CFMachPortInvalidate(tap)
+            return false
+        }
+        guard EventTapValidation.newTapHasRequiredEvents(
+            eventMask: Self.tapMask,
+            location: .cgSessionEventTap,
+            previousTapIDs: Set(previousTaps.map(\.eventTapID)),
+            installedTaps: installedTaps
+        ) else {
+            CFMachPortInvalidate(tap)
+            keyEventsWithheld = true
+            return false
+        }
+
+        keyEventsWithheld = false
         self.tap = tap
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         let thread = Thread { [weak self] in
@@ -117,7 +141,41 @@ final class HotkeyManager {
         thread.qualityOfService = .userInteractive
         thread.start()
         isTapInstalled = true
+        watchTrust()
         return true
+    }
+
+    /// A tap outlives Accessibility being turned off, but then sees nothing: remove it and wait for the grant.
+    private func watchTrust() {
+        trustTimer?.invalidate()
+        trustTimer = Timer.scheduledTimer(withTimeInterval: Self.retryInterval, repeats: true) { [weak self] timer in
+            guard let self, self.tap != nil else { return timer.invalidate() }
+            guard !AXIsProcessTrusted() else { return }
+            timer.invalidate()
+            self.uninstallTap()
+            self.scheduleRetry()
+        }
+    }
+
+    private func uninstallTap() {
+        trustTimer?.invalidate()
+        trustTimer = nil
+        if let tap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
+        }
+        if let tapRunLoop { CFRunLoopStop(tapRunLoop) }
+        tap = nil
+        tapRunLoop = nil
+        isTapInstalled = false
+        lock.withLock {
+            tapFunctionDown = false
+            tapSwallowedKeyCodes.removeAll()
+        }
+        // Without a tap the release of a held shortcut can never arrive.
+        let wasHolding = holdStarted
+        resetTransientState()
+        if wasHolding, isRecording() { onStop?() }
     }
 
     // MARK: - Tap thread
@@ -125,6 +183,11 @@ final class HotkeyManager {
     private func handleTapEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            lock.withLock {
+                tapSwallowedKeyCodes.removeAll()
+                tapFunctionDown = Self.isFunctionHeld(CGEventSource.flagsState(.combinedSessionState))
+            }
+            DispatchQueue.main.async { [weak self] in self?.recoverFromTapGap() }
             return Unmanaged.passUnretained(event)
         }
         if event.getIntegerValueField(.eventSourceUserData) == Self.injectedMarker {
@@ -294,6 +357,32 @@ final class HotkeyManager {
     private func cancelPendingStart() {
         pendingStart?.cancel()
         pendingStart = nil
+    }
+
+    /// Events went by unseen while the tap was disabled. If the shortcut is no longer held, its release was among
+    /// them: settle the state machine, and end a press-and-hold recording that would otherwise never stop.
+    private func recoverFromTapGap() {
+        guard captureHandler == nil, !isHotkeyHeld() else { return }
+        let wasHolding = holdStarted
+        resetTransientState()
+        if wasHolding, isRecording() { onStop?() }
+    }
+
+    private func isHotkeyHeld() -> Bool {
+        let flags = CGEventSource.flagsState(.combinedSessionState)
+        var held: SidedModifiers = []
+        if flags.contains(.maskControl) { held.insert(.leftControl) }
+        if flags.contains(.maskAlternate) { held.insert(.leftOption) }
+        if flags.contains(.maskShift) { held.insert(.leftShift) }
+        if flags.contains(.maskCommand) { held.insert(.leftCommand) }
+        if Self.isFunctionHeld(flags) { held.insert(.function) }
+        guard hotkey.modifiers.unsided.isSubset(of: held) else { return false }
+        guard let keyCode = hotkey.keyCode else { return true }
+        return CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(keyCode))
+    }
+
+    private static func isFunctionHeld(_ flags: CGEventFlags) -> Bool {
+        flags.contains(.maskSecondaryFn) || CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_Function))
     }
 
     private func resetTransientState() {

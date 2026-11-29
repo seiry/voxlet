@@ -53,7 +53,9 @@ enum SelfTest {
             session.onTranscript = { _ in interimCount += 1 }
             session.onRawUsage = { rawUsage.append($0) }
             var runtimeError: Error?
+            var interrupted: GeminiLiveResult?
             session.onFailure = { runtimeError = $0 }
+            session.onInterrupted = { interrupted = $0 }
             try session.start()
 
             // 1024-frame chunks like the mic tap delivers them, at real time unless VOXLET_SPEED says otherwise.
@@ -70,7 +72,7 @@ enum SelfTest {
             var windowPeak: Float = 0
             var bandPeaks = [Float](repeating: 0, count: SpectrumAnalyzer.bandCount)
             var windowBytes = 0
-            while file.framePosition < file.length, runtimeError == nil {
+            while file.framePosition < file.length, runtimeError == nil, interrupted == nil {
                 guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunkFrames) else { break }
                 try file.read(into: buffer, frameCount: chunkFrames)
                 if let pcm = converter.convert(buffer) {
@@ -96,8 +98,8 @@ enum SelfTest {
             if let runtimeError { throw runtimeError }
 
             let finishStarted = Date()
-            var outcome: Result<GeminiLiveResult, Error>?
-            session.finish { outcome = $0 }
+            var outcome: Result<GeminiLiveResult, Error>? = interrupted.map { .success($0) }
+            if outcome == nil { session.finish { outcome = $0 } }
             while outcome == nil { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
 
             switch outcome! {
@@ -106,6 +108,7 @@ enum SelfTest {
                 report["transcript"] = style.apply(to: result.text)
                 report["style"] = style.rawValue
                 report["finishReason"] = result.finishReason
+                if let interruption = result.interruption { report["interruption"] = interruption }
                 report["finishLatencyMs"] = Int(Date().timeIntervalSince(finishStarted) * 1000)
                 report["audioSeconds"] = (result.audioSeconds * 100).rounded() / 100
                 report["usage"] = [

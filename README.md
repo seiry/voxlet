@@ -109,6 +109,14 @@ page and overlay state to PNG. Output lands in `dist/e2e/`.
 Two developer modes back it: `Voxlet --selftest <audio> [--out result.json]` (configured through `VOXLET_*`
 environment variables) and `Voxlet --render-previews <dir>`.
 
+Two more need Accessibility and an unlocked screen, and take no API key:
+
+- `Voxlet --paste-selftest [--out result.json]` pastes into a TextEdit document, where the paste check must see
+  the text arrive and an image-plus-text clipboard must come back byte for byte, and into a read-only text view,
+  where it must see nothing arrive and leave the text on the clipboard. It quits TextEdit afterwards.
+- `Voxlet --hotkey-selftest [--out result.json]` installs the event tap, which must keep its key events, and
+  posts ⌃⌥⌘F19 down and up, expecting one start and one stop.
+
 ```sh
 VOXLET_API_KEY=… VOXLET_PROJECT=… VOXLET_GATEWAY_KEY=… ./scripts/meeting-e2e.sh
 VOXLET_API_KEY=… VOXLET_PROJECT=… VOXLET_GATEWAY_KEY=… ./scripts/meeting-device-check.sh
