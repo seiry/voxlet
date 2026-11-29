@@ -14,6 +14,21 @@ app="$root/dist/Voxlet.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_dir/Voxlet" "$app/Contents/MacOS/Voxlet"
 cp Resources/Info.plist "$app/Contents/Info.plist"
+
+# Date versions from the commit being built (local time), so rebuilding a commit gives the same version:
+# 2026.11.29 to show, 20261129.1530 as the build number, and the short hash, marked -dirty for local edits.
+if commit=$(git rev-parse --short HEAD 2>/dev/null); then
+  version=$(git log -1 --format=%cd --date=format-local:%Y.%m.%d)
+  build=$(git log -1 --format=%cd --date=format-local:%Y%m%d.%H%M)
+  [[ -z $(git status --porcelain) ]] || commit="$commit-dirty"
+else
+  version=$(date +%Y.%m.%d)
+  build=$(date +%Y%m%d.%H%M)
+  commit=unknown
+fi
+plist="$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" -c "Set :CFBundleVersion $build" "$plist"
+/usr/libexec/PlistBuddy -c "Add :VoxletCommit string $commit" "$plist"
 cp -R Resources/*.lproj "$app/Contents/Resources/"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 

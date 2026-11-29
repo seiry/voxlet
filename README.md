@@ -77,6 +77,10 @@ An ad hoc signature changes on every build, so every rebuild would need the perm
 certificate is self-signed and untrusted, which is fine for local use; it is not meant for distribution. The
 keychain lives at `~/Library/Keychains/voxlet-signing.keychain-db`, its password in `~/.config/voxlet-signing/`.
 
+Versions are dates. `build.sh` stamps them from the commit being built, in local time: `2026.11.29` as the
+version, `20261129.1530` as the build number, and the short commit hash (`-dirty` with uncommitted changes),
+which Settings → About shows as `2026.11.29 (0deb0bf)`. Rebuilding a commit gives the same version.
+
 Using `fn` as the shortcut: set System Settings → Keyboard → "Press 🌐 key to" to "Do Nothing", or macOS will
 open the emoji picker or system dictation as well.
 
