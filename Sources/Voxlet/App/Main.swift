@@ -26,6 +26,10 @@ enum VoxletMain {
         if arguments.contains("--render-previews") {
             exit(PreviewRenderer.run(arguments: arguments))
         }
+        guard SingleInstance.acquire(arguments: arguments) else {
+            SingleInstance.requestSettings()
+            return
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

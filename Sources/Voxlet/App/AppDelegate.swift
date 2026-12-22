@@ -32,6 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .sink { _ in HotkeyManager.shared.reloadConfig() }
             .store(in: &cancellables)
 
+        DistributedNotificationCenter.default().publisher(for: .voxletShowSettings)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.openSettings() }
+            .store(in: &cancellables)
+
         // `-VoxletOpenSettingsTab <tab>` and `-VoxletPreviewOverlay YES` exist for screenshots.
         let defaults = UserDefaults.standard
         if let tab = defaults.string(forKey: "VoxletOpenSettingsTab").flatMap(SettingsTab.init(rawValue:)) {
