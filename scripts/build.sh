@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Builds dist/Voxlet.app from the SwiftPM target and signs it ad hoc (or with $SIGN_IDENTITY).
+# Builds dist/Voxlet.app from the SwiftPM target and signs it with the Apple Development certificate (or the one whose
+# SHA-1 is in $SIGN_IDENTITY; "-" for ad hoc).
 set -euo pipefail
 
 root=${0:A:h:h}
@@ -32,18 +33,20 @@ plist="$app/Contents/Info.plist"
 cp -R Resources/*.lproj "$app/Contents/Resources/"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 
-# Prefer the local identity from make-signing-cert.sh: a fixed designated requirement keeps privacy grants
-# across rebuilds. It is self-signed, hence untrusted, which codesign and TCC accept. Ad hoc otherwise.
-keychain="$HOME/Library/Keychains/voxlet-signing.keychain-db"
+# Signed by the team, the keychain and privacy grants recognise the app by team rather than by build, so rebuilds do
+# not ask again. The requirement names the team instead of the certificate, so a renewed certificate still matches.
+identity=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"Apple Development: / { print $2; exit }')}
 sign_args=()
-if [[ -z ${SIGN_IDENTITY:-} && -f $keychain ]]; then
-  security unlock-keychain -p "$(<"$HOME/.config/voxlet-signing/keychain-password")" "$keychain"
-  SIGN_IDENTITY=$(security find-identity -p codesigning "$keychain" | awk '/"Voxlet Local Signing"/ { print $2; exit }')
-  sign_args=(--keychain "$keychain")
+if [[ -n $identity && $identity != - ]]; then
+  team=$(security find-certificate -a -Z -p | awk -v id="$identity" '/^SHA-1 hash:/ { hit = ($3 == id) } hit && !/^SHA-/' \
+    | openssl x509 -noout -subject -nameopt multiline | awk '/organizationalUnitName/ { print $3; exit }')
+  sign_args=(-r="designated => identifier \"dev.seiry.voxlet\" and anchor apple generic and certificate leaf[subject.OU] = \"$team\"")
+else
+  echo "warning: no valid Apple Development certificate; ad hoc signing loses keychain and privacy grants on every build" >&2
 fi
 
 # No hardened runtime: it would need an audio-input entitlement and buys nothing for a local build.
-codesign --force --sign "${SIGN_IDENTITY:--}" "${sign_args[@]}" --identifier dev.seiry.voxlet "$app"
+codesign --force --timestamp=none --sign "${identity:--}" "${sign_args[@]}" --identifier dev.seiry.voxlet "$app"
 codesign --verify --verbose=1 "$app"
 codesign -dr - "$app" 2>/dev/null | grep designated
 echo "Built $app"

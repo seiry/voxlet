@@ -64,18 +64,19 @@ Press **Test** to open a session; on failure it shows the server's close code an
 
 ### Signing
 
-macOS keys privacy grants (Microphone, Accessibility) and Keychain access to the app's designated requirement.
-An ad hoc signature changes on every build, so every rebuild would need the permissions granted again. Run once:
+macOS ties privacy grants (Microphone, Accessibility) and Keychain access to the app's signature. An ad hoc signature
+changes on every build, so every rebuild would ask for all of them again. `build.sh` therefore signs with the first
+valid **Apple Development** certificate; a free Personal Team is enough, and without restricted entitlements there is
+no provisioning profile, hence no 7-day limit. Create one in Xcode → Settings → Accounts → Manage Certificates, then:
 
 ```sh
-./scripts/make-signing-cert.sh   # self-signed "Voxlet Local Signing" in its own keychain
-./scripts/install.sh             # build, sign with it, copy to /Applications
+./scripts/install.sh             # build, sign, copy to /Applications
 ```
 
-`build.sh` signs with that identity whenever it exists (or with `SIGN_IDENTITY`), giving the requirement
-`identifier "dev.seiry.voxlet" and certificate leaf = H"…"`, which stays the same across rebuilds. The
-certificate is self-signed and untrusted, which is fine for local use; it is not meant for distribution. The
-keychain lives at `~/Library/Keychains/voxlet-signing.keychain-db`, its password in `~/.config/voxlet-signing/`.
+The designated requirement names the team, not the certificate: `identifier "dev.seiry.voxlet" and anchor apple generic
+and certificate leaf[subject.OU] = <team>`. The certificate lasts a year. An installed build keeps running after that,
+since macOS does not reject a signature because its certificate expired; only new builds need a renewed certificate,
+and those match the same requirement, so nothing is asked again. A different team does mean granting again.
 
 ### One instance
 

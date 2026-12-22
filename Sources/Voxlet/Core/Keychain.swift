@@ -2,8 +2,8 @@ import Foundation
 import Security
 
 /// API keys live in the login keychain, never in UserDefaults.
-/// Without a Team ID the item's keychain partition is the app's cdhash, so the first read after each rebuild
-/// prompts once; each key is cached for the rest of the process so that stays a single prompt.
+/// The items belong to the signing team, so team-signed rebuilds read them silently. An ad hoc build is recognised by
+/// its cdhash and prompts after every rebuild; each key is cached so that stays a single prompt per launch.
 enum Keychain {
     private static let service = "dev.seiry.voxlet"
     private static let geminiAccount = "gemini-api-key"
