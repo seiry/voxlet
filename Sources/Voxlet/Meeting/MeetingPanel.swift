@@ -203,6 +203,7 @@ struct MeetingPanelView: View {
     private var header: some View {
         HStack(spacing: 8) {
             RecordingDot(active: meeting.state == .recording)
+                .frame(width: 8, height: 8)
             Text(stateTitle).font(.system(size: 13, weight: .semibold))
             Text(MeetingFormat.duration(meeting.elapsed))
                 .font(.system(size: 12, design: .monospaced))
@@ -392,22 +393,6 @@ struct MeetingPanelView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-}
-
-private struct RecordingDot: View {
-    let active: Bool
-    @State private var dim = false
-
-    var body: some View {
-        Circle()
-            .fill(active ? MeetingColors.record : Color.secondary)
-            .frame(width: 8, height: 8)
-            .opacity(active && dim ? 0.35 : 1)
-            .onAppear {
-                guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
-            }
     }
 }
 

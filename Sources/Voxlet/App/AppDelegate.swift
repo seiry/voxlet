@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setUpMainMenu()
         setUpStatusItem()
         setUpMeeting()
 
@@ -61,6 +62,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         settingsWindow.show()
         return false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard meeting.isActive else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = L10n.t("The meeting is not finished")
+        alert.informativeText = L10n.t("If you quit now, its final transcript and notes will not be written.")
+        alert.addButton(withTitle: L10n.t("Cancel"))
+        alert.addButton(withTitle: L10n.t("Quit Anyway")).hasDestructiveAction = true
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+
+    // MARK: - Main menu
+
+    /// Rebuilt when the interface language changes.
+    func setUpMainMenu() {
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: RunLoop.main)
+            .map { _ in L10n.resolvedLanguageCode }
+            .prepend(L10n.resolvedLanguageCode)
+            .removeDuplicates()
+            .sink { _ in NSApp.mainMenu = MainMenu.make() }
+            .store(in: &cancellables)
     }
 
     // MARK: - Status item
@@ -179,7 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         recorder.toggle()
     }
 
-    @objc private func openSettings() {
+    @objc func openSettings() {
         settingsWindow.show()
     }
 

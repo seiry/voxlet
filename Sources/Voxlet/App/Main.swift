@@ -20,6 +20,9 @@ enum VoxletMain {
         if arguments.contains("--paste-selftest") {
             exit(PasteSelfTest.run(arguments: arguments))
         }
+        if arguments.contains("--window-selftest") {
+            exit(WindowSelfTest.run(arguments: arguments))
+        }
         if arguments.contains("--render-previews") {
             exit(PreviewRenderer.run(arguments: arguments))
         }

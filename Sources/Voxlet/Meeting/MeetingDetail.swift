@@ -98,9 +98,7 @@ final class MeetingDetailWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         windows.removeAll { $0 === notification.object as? NSWindow }
-        if windows.isEmpty, !Prefs.bool(Prefs.showInDock), !NSApp.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) && !windows.contains($0) }) {
-            NSApp.setActivationPolicy(.accessory)
-        }
+        DockPresence.windowWillClose(notification.object as? NSWindow)
     }
 }
 

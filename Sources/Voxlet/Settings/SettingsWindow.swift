@@ -80,10 +80,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        // Menu-bar only unless the user asked for a Dock icon, as in Voxt's AppBehaviorController.
-        if !Prefs.bool(Prefs.showInDock) {
-            NSApp.setActivationPolicy(.accessory)
-        }
+        DockPresence.windowWillClose(notification.object as? NSWindow)
     }
 }
 
