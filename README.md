@@ -19,7 +19,7 @@ dictionary, no LLM rewrite, no meeting mode). Gemini's `SMART` transcription mod
   any editor. Select a word anywhere and press the dictation shortcut to add it instead of dictating, as in Voxt
   (at most 5 words and 10 CJK characters in a row; a longer selection is dictated over).
 - **Usage and cost**: token counts from the server's `usageMetadata` for each dictation, totals for today,
-  this month and all time, with editable prices.
+  this month and all time, each priced by the model it used (editable for models Voxlet does not know).
 - **Meeting notes** (macOS 26+): start from the menu bar during a call. Voxlet records your microphone and what the
   browser plays, transcribes both live as "me" and "them" in a floating panel that stays out of screen sharing
   and remembers which display it was on, keeps running notes, and answers questions about the meeting so far.

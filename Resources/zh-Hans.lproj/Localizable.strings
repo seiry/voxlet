@@ -14,7 +14,6 @@
 "API key needed" = "需要填写 API Key";
 "API Key" = "API Key";
 "App Behavior" = "应用行为";
-"Audio Input" = "音频输入";
 "Audio" = "音频";
 "Auto detect also handles Chinese and English mixed in one sentence." = "自动检测也能处理一句话里中英混说。";
 "Auto Detect" = "自动检测";
@@ -31,7 +30,6 @@
 "Corner Radius" = "圆角";
 "Could not start the microphone: %@" = "无法启动麦克风：%@";
 "Credentials" = "凭据";
-"Defaults are Google's list prices for %@, the same on Agent Platform and AI Studio." = "默认值是 Google 对 %@ 的官方标价，Agent Platform 和 AI Studio 相同。";
 "Dictation Shortcut" = "听写快捷键";
 "Edge Distance" = "边缘间距";
 "Endpoint (Optional)" = "端点（可选）";
@@ -40,7 +38,6 @@
 "Estimated" = "估算";
 "Floating Window Style" = "浮窗样式";
 "Follow System" = "跟随系统";
-"Gemini counts 25 audio tokens per second." = "Gemini 按每秒 25 个音频 token 计费。";
 "Pick a model or type any Live model ID. File models such as gemini-transcribe-1 are rejected here." = "可以从列表选，也可以直接输入任意 Live 模型 ID。gemini-transcribe-1 这类文件转写模型在这里连不上。";
 "Choose from List" = "从列表选择";
 "General" = "通用";
@@ -109,7 +106,6 @@
 "Tap once to start and tap again to transcribe." = "点按一次开始，再点按一次转写。";
 "Tap to Toggle" = "点按切换";
 "Test" = "测试";
-"Text Output" = "文本输出";
 "The endpoint URL is invalid." = "端点地址无效。";
 "The interface, hotkey rules, and Gemini Live protocol handling are adapted from Voxt, licensed under Apache-2.0." = "界面、快捷键规则和 Gemini Live 协议处理参考自 Voxt（Apache-2.0 许可）。";
 "This Month" = "本月";
@@ -255,3 +251,8 @@
 "Quit Anyway" = "仍要退出";
 "Show" = "显示";
 "Hide" = "隐藏";
+"Google's list prices, the same on Agent Platform and AI Studio. Each session is priced by the model it used." = "Google 官方标价，Agent Platform 和 AI Studio 相同。每次听写按当时用的模型计价。";
+"Input $%.2f · Output $%.2f" = "输入 $%.2f · 输出 $%.2f";
+"Other Models: Audio Input" = "其他模型：音频输入";
+"Other Models: Text Output" = "其他模型：文本输出";
+"Used for model IDs not listed above." = "用于上面没列出的模型 ID。";

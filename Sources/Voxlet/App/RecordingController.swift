@@ -138,7 +138,8 @@ final class RecordingController: ObservableObject {
             date: Date(),
             audioSeconds: output.audioSeconds,
             usage: output.usage,
-            characters: output.text.count
+            characters: output.text.count,
+            model: output.model
         ))
         let text = TranscriptionStyle.current.apply(to: output.text)
         guard !text.isEmpty else {

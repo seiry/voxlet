@@ -2,8 +2,8 @@ import SwiftUI
 
 struct UsageSettingsPage: View {
     @ObservedObject private var store = UsageStore.shared
-    @AppStorage(Prefs.priceAudioInputPerMillion) private var audioPrice = Pricing.defaultAudioInputPerMillion
-    @AppStorage(Prefs.priceTextOutputPerMillion) private var outputPrice = Pricing.defaultTextOutputPerMillion
+    @AppStorage(Prefs.priceAudioInputPerMillion) private var audioPrice = Pricing.defaultCustomPrice.audioInputPerMillion
+    @AppStorage(Prefs.priceTextOutputPerMillion) private var outputPrice = Pricing.defaultCustomPrice.textOutputPerMillion
     @State private var confirmingReset = false
 
     var body: some View {
@@ -18,20 +18,27 @@ struct UsageSettingsPage: View {
 
             SettingsCard(
                 title: L10n.t("Prices (USD per 1M tokens)"),
-                subtitle: L10n.format("Defaults are Google's list prices for %@, the same on Agent Platform and AI Studio.", GeminiLiveConfig.defaultModel)
+                subtitle: L10n.t("Google's list prices, the same on Agent Platform and AI Studio. Each session is priced by the model it used.")
             ) {
-                SettingsRow(title: L10n.t("Audio Input"), caption: L10n.t("Gemini counts 25 audio tokens per second.")) {
+                ForEach(LiveModelCatalog.entries, id: \.id) { entry in
+                    SettingsRow(title: entry.id) {
+                        Text(L10n.format("Input $%.2f · Output $%.2f", entry.price.audioInputPerMillion, entry.price.textOutputPerMillion))
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
+                    SettingsDivider()
+                }
+                SettingsRow(title: L10n.t("Other Models: Audio Input"), caption: L10n.t("Used for model IDs not listed above.")) {
                     priceField($audioPrice)
                 }
-                SettingsDivider()
-                SettingsRow(title: L10n.t("Text Output")) {
+                SettingsRow(title: L10n.t("Other Models: Text Output")) {
                     priceField($outputPrice)
                 }
                 HStack {
                     Spacer()
                     Button(L10n.t("Restore Defaults")) {
-                        audioPrice = Pricing.defaultAudioInputPerMillion
-                        outputPrice = Pricing.defaultTextOutputPerMillion
+                        audioPrice = Pricing.defaultCustomPrice.audioInputPerMillion
+                        outputPrice = Pricing.defaultCustomPrice.textOutputPerMillion
                     }
                     .buttonStyle(SettingsCompactButtonStyle())
                 }
@@ -101,11 +108,16 @@ struct UsageSettingsPage: View {
                         .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .frame(width: 90, alignment: .trailing)
+                    Text(record.model ?? LiveModelCatalog.previous)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                     if !record.usage.reported {
                         StatusBadge(text: L10n.t("Estimated"), tint: .orange)
                     }
                     Spacer()
-                    Text(Pricing.formatted(Pricing.cost(of: record.usage)))
+                    Text(Pricing.formatted(record.cost))
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
                 }
                 .padding(.vertical, 7)

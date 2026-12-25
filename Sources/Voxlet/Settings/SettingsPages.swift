@@ -202,7 +202,7 @@ struct ModelSettingsPage: View {
             SettingsCard(title: L10n.t("Model")) {
                 fieldBlock(L10n.t("Model")) {
                     SettingsTextField(
-                        placeholder: GeminiLiveConfig.defaultModel, text: $model, suggestions: GeminiLiveConfig.knownModels
+                        placeholder: GeminiLiveConfig.defaultModel, text: $model, suggestions: LiveModelCatalog.ids
                     )
                 }
                 fieldBlock(L10n.t("Endpoint (Optional)")) {

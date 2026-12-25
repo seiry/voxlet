@@ -117,9 +117,9 @@ enum SelfTest {
                     "outputTokens": result.usage.outputTokens,
                     "reportedByServer": result.usage.reported,
                 ]
-                report["estimatedCostUSD"] = Pricing.cost(of: result.usage)
-                report["priceAudioInputPerMillion"] = Pricing.audioInputPerMillion
-                report["priceTextOutputPerMillion"] = Pricing.textOutputPerMillion
+                report["estimatedCostUSD"] = Pricing.cost(of: result.usage, model: result.model)
+                report["priceAudioInputPerMillion"] = Pricing.price(for: result.model).audioInputPerMillion
+                report["priceTextOutputPerMillion"] = Pricing.price(for: result.model).textOutputPerMillion
                 exitCode = result.text.isEmpty ? 1 : 0
             case .failure(let error):
                 report["error"] = error.localizedDescription

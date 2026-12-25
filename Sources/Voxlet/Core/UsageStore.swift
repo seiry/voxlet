@@ -1,18 +1,25 @@
 import Foundation
 
-/// Google's list prices for `GeminiLiveConfig.defaultModel`, read 2026-12-25:
-/// aistudio.google.com/docs/pricing and cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
 enum Pricing {
-    static let defaultAudioInputPerMillion = 2.50
-    static let defaultTextOutputPerMillion = 15.00
+    static let defaultCustomPrice = LiveModelCatalog.entries[0].price
 
-    static var audioInputPerMillion: Double { Prefs.double(Prefs.priceAudioInputPerMillion) }
-    static var textOutputPerMillion: Double { Prefs.double(Prefs.priceTextOutputPerMillion) }
+    /// Settings → Usage: applies to model IDs that are not in the catalog.
+    static var customPrice: ModelPrice {
+        ModelPrice(
+            audioInputPerMillion: Prefs.double(Prefs.priceAudioInputPerMillion),
+            textOutputPerMillion: Prefs.double(Prefs.priceTextOutputPerMillion)
+        )
+    }
 
-    static func cost(of usage: GeminiUsage) -> Double {
+    static func price(for model: String) -> ModelPrice {
+        LiveModelCatalog.price(of: model) ?? customPrice
+    }
+
+    static func cost(of usage: GeminiUsage, model: String) -> Double {
+        let price = price(for: model)
         // Text prompt tokens are negligible for transcription and are billed like audio here.
-        Double(usage.audioInputTokens + usage.textInputTokens) * audioInputPerMillion / 1_000_000
-            + Double(usage.outputTokens) * textOutputPerMillion / 1_000_000
+        return Double(usage.audioInputTokens + usage.textInputTokens) * price.audioInputPerMillion / 1_000_000
+            + Double(usage.outputTokens) * price.textOutputPerMillion / 1_000_000
     }
 
     static func formatted(_ dollars: Double) -> String {
@@ -28,6 +35,10 @@ struct UsageRecord: Codable, Identifiable, Equatable {
     var audioSeconds: Double
     var usage: GeminiUsage
     var characters: Int
+    /// Missing in records written before 2026-12-25, when the previous model was the default.
+    var model: String?
+
+    var cost: Double { Pricing.cost(of: usage, model: model ?? LiveModelCatalog.previous) }
 }
 
 struct UsageSummary {
@@ -40,11 +51,11 @@ struct UsageSummary {
         sessions += 1
         audioSeconds += record.audioSeconds
         tokens += record.usage.totalTokens
-        cost += Pricing.cost(of: record.usage)
+        cost += record.cost
     }
 }
 
-/// Per-session token counts, persisted as JSON. Costs are computed at read time from the current prices.
+/// Per-session token counts, persisted as JSON. Costs are computed at read time from the price of each record's model.
 final class UsageStore: ObservableObject {
     static let shared = UsageStore()
 

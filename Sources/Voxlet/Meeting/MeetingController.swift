@@ -290,9 +290,9 @@ final class MeetingController: ObservableObject {
     private func finalize() {
         guard let folder else { return reset() }
         lastLiveTrace = live?.traceSnapshot ?? []
-        if let usage = live?.usage {
-            UsageStore.shared.add(UsageRecord(date: Date(), audioSeconds: elapsed, usage: usage,
-                                              characters: lines.reduce(0) { $0 + $1.text.count }))
+        if let live {
+            UsageStore.shared.add(UsageRecord(date: Date(), audioSeconds: elapsed, usage: live.usage,
+                                              characters: lines.reduce(0) { $0 + $1.text.count }, model: live.modelID))
         }
         var record = liveRecord
         saveLiveRecord()

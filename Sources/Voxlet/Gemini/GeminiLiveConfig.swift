@@ -29,8 +29,7 @@ enum AgentPlatform {
 }
 
 struct GeminiLiveConfig {
-    static let defaultModel = "gemini-transcribe-live-1"
-    static let knownModels = [defaultModel, "gemini-3.5-transcribe-live"]
+    static let defaultModel = LiveModelCatalog.current
     static let aiStudioEndpoint =
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 
@@ -53,6 +52,12 @@ struct GeminiLiveConfig {
 
     private var resolvedLocation: String {
         location.trimmed.isEmpty ? AgentPlatform.defaultLocation : location.trimmed
+    }
+
+    /// The bare model name, without any `models/` or `projects/.../` path.
+    var modelID: String {
+        let name = model.trimmed.isEmpty ? Self.defaultModel : model.trimmed
+        return name.split(separator: "/").last.map(String.init) ?? name
     }
 
     /// Agent Platform rejects `models/...` and bare `publishers/...` with 1007; it needs the full resource path.

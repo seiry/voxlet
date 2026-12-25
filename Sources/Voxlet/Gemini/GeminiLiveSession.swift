@@ -12,6 +12,7 @@ struct GeminiUsage: Codable, Equatable {
 
 struct GeminiLiveResult {
     var text: String
+    var model: String
     var usage: GeminiUsage
     var audioSeconds: Double
     var finishReason: String
@@ -313,7 +314,7 @@ final class GeminiLiveSession: NSObject, URLSessionWebSocketDelegate {
             finalUsage.outputTokens = TokenEstimate.textTokens(text)
         }
         return GeminiLiveResult(
-            text: text, usage: finalUsage, audioSeconds: seconds, finishReason: reason, interruption: interruption
+            text: text, model: config.modelID, usage: finalUsage, audioSeconds: seconds, finishReason: reason, interruption: interruption
         )
     }
 

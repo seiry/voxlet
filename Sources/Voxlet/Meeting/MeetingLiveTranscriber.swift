@@ -23,6 +23,7 @@ final class MeetingLiveTranscriber {
     var forceAfter: TimeInterval = 585
     private(set) var sessionsOpened = 0
     private(set) var usage = GeminiUsage()
+    var modelID: String { config.modelID }
 
     private let config: GeminiLiveConfig
     private let queue = DispatchQueue(label: "voxlet.meeting-live")
