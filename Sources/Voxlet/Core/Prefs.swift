@@ -57,7 +57,7 @@ enum Prefs {
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             provider: GeminiProvider.agentPlatform.rawValue,
-            vertexLocation: GeminiLiveConfig.defaultLocation,
+            vertexLocation: AgentPlatform.defaultLocation,
             model: GeminiLiveConfig.defaultModel,
             transcriptionStyle: TranscriptionStyle.verbatimClean.rawValue,
             hotkeyBehavior: HotkeyBehavior.longPress.rawValue,

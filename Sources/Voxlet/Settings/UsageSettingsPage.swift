@@ -18,7 +18,7 @@ struct UsageSettingsPage: View {
 
             SettingsCard(
                 title: L10n.t("Prices (USD per 1M tokens)"),
-                subtitle: L10n.t("Defaults are the Gemini API list prices for gemini-3.5-transcribe-live. Agent Platform prices were not verified; check your Cloud billing.")
+                subtitle: L10n.format("Defaults are Google's list prices for %@, the same on Agent Platform and AI Studio.", GeminiLiveConfig.defaultModel)
             ) {
                 SettingsRow(title: L10n.t("Audio Input"), caption: L10n.t("Gemini counts 25 audio tokens per second.")) {
                     priceField($audioPrice)

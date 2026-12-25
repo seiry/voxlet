@@ -154,7 +154,7 @@ struct GeneralSettingsPage: View {
 struct ModelSettingsPage: View {
     @AppStorage(Prefs.provider) private var provider = GeminiProvider.agentPlatform.rawValue
     @AppStorage(Prefs.vertexProject) private var project = ""
-    @AppStorage(Prefs.vertexLocation) private var location = GeminiLiveConfig.defaultLocation
+    @AppStorage(Prefs.vertexLocation) private var location = AgentPlatform.defaultLocation
     @AppStorage(Prefs.model) private var model = GeminiLiveConfig.defaultModel
     @AppStorage(Prefs.endpointOverride) private var endpointOverride = ""
 
@@ -193,7 +193,7 @@ struct ModelSettingsPage: View {
                             SettingsTextField(placeholder: "my-project-123456", text: $project)
                         }
                         fieldBlock(L10n.t("Location")) {
-                            SettingsTextField(placeholder: GeminiLiveConfig.defaultLocation, text: $location, width: 160)
+                            SettingsTextField(placeholder: AgentPlatform.defaultLocation, text: $location, width: 160)
                         }
                     }
                 }
@@ -201,15 +201,19 @@ struct ModelSettingsPage: View {
 
             SettingsCard(title: L10n.t("Model")) {
                 fieldBlock(L10n.t("Model")) {
-                    SettingsTextField(placeholder: GeminiLiveConfig.defaultModel, text: $model)
+                    SettingsTextField(
+                        placeholder: GeminiLiveConfig.defaultModel, text: $model, suggestions: GeminiLiveConfig.knownModels
+                    )
                 }
                 fieldBlock(L10n.t("Endpoint (Optional)")) {
                     SettingsTextField(
-                        placeholder: isAgentPlatform ? GeminiLiveConfig.agentPlatformEndpoint : GeminiLiveConfig.aiStudioEndpoint,
+                        placeholder: isAgentPlatform
+                            ? AgentPlatform.liveEndpoint(location: location.trimmed.isEmpty ? AgentPlatform.defaultLocation : location.trimmed)
+                            : GeminiLiveConfig.aiStudioEndpoint,
                         text: $endpointOverride
                     )
                 }
-                Text(L10n.t("Gemini realtime transcription over the Live WebSocket. Voice input only."))
+                Text(L10n.t("Pick a model or type any Live model ID. File models such as gemini-transcribe-1 are rejected here."))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
 
@@ -365,7 +369,7 @@ struct AboutSettingsPage: View {
                         .frame(width: 56, height: 56)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L10n.format("Version %@", version)).font(.system(size: 13, weight: .medium))
-                        Text(L10n.t("Push-to-talk dictation with Gemini 3.5 Transcribe Live."))
+                        Text(L10n.t("Push-to-talk dictation with Gemini Transcribe Live."))
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                     }

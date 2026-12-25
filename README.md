@@ -1,6 +1,6 @@
 # Voxlet
 
-A small macOS menu bar app for push-to-talk dictation with **Gemini 3.5 Transcribe Live**. Hold a shortcut,
+A small macOS menu bar app for push-to-talk dictation with **Gemini Transcribe Live**. Hold a shortcut,
 speak, release, and the transcript is pasted into whatever app has focus.
 
 It is a stripped-down take on [Voxt](https://github.com/sgl-project/sglang-omni/tree/main/Voxt): the same
@@ -36,7 +36,7 @@ dictionary, no LLM rewrite, no meeting mode). Gemini's `SMART` transcription mod
   activity detection off; Voxlet opens and closes each turn when the speaking side changes, so every final has a
   side. Turns go out one at a time (the next waits for the last one's `generationComplete`), since Gemini merges
   turns that overlap on its side. A session is replaced in a quiet gap before its 10-minute limit.
-- **Offline pass.** `gemini-3.5-transcribe` on Agent Platform, the microphone track as you and the browser track
+- **Offline pass.** `gemini-transcribe-1` on Agent Platform, the microphone track as you and the browser track
   with diarization, then the notes model names the speakers and writes the notes.
 - **Notes model.** Any Gemini-compatible `generateContent` endpoint (Settings → Meeting), for example a new-api
   gateway with `gemini-3.8-flash`. It only ever sees text.
@@ -57,7 +57,7 @@ Settings → Model:
 
 | Provider | What to enter |
 |---|---|
-| Agent Platform | API key, project ID (or number), location (`global` works) |
+| Agent Platform | API key, project ID (or number), location (`us` or `eu`; the default model is not served from `global`) |
 | AI Studio | Gemini API key (needs a positive prepaid balance) |
 
 Press **Test** to open a session; on failure it shows the server's close code and reason verbatim.
@@ -96,11 +96,15 @@ open the emoji picker or system dictation as well.
 
 ## Protocol notes
 
-What the code relies on, verified against the live API on 2026-10-20:
+What the code relies on, verified against the live API on 2026-10-20 and, for the `transcribe-1` models, 2026-12-25:
 
-- **Agent Platform** endpoint: `wss://aiplatform.googleapis.com/ws/google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent?key=…`.
-  The model must be the full resource path
-  `projects/<project>/locations/<location>/publishers/google/models/gemini-3.5-transcribe-live`;
+- **Agent Platform** endpoint: `wss://aiplatform.us.rep.googleapis.com/ws/google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent?key=…`
+  (`aiplatform.eu.rep…` for `eu`, `aiplatform.googleapis.com` for any other location). `gemini-transcribe-live-1` and
+  `gemini-transcribe-1` exist only in `us` and `eu`: `global`, or a `us` model path on the shared host, closes with 1008
+  "model not found". The 3.5 models work in `global`, `us` and `eu`.
+- The Live socket takes only Live models; `gemini-transcribe-1` closes with 1007 "not supported in the live api".
+- The model must be the full resource path
+  `projects/<project>/locations/<location>/publishers/google/models/gemini-transcribe-live-1`;
   `models/…` and `publishers/…` are rejected with close code 1007, and so is a setup without
   `inputAudioTranscription`.
 - `interimInputTranscription` carries the running text of the current turn; `inputTranscription` carries the

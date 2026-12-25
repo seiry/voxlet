@@ -338,7 +338,7 @@ final class GeminiLiveSession: NSObject, URLSessionWebSocketDelegate {
               let text = (container["text"] as? String)?.trimmed,
               !text.isEmpty
         else { return nil }
-        return text
+        return ChinesePunctuation.normalize(text)
     }
 
     // MARK: - URLSessionWebSocketDelegate

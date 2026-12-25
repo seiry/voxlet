@@ -31,7 +31,7 @@
 "Corner Radius" = "圆角";
 "Could not start the microphone: %@" = "无法启动麦克风：%@";
 "Credentials" = "凭据";
-"Defaults are the Gemini API list prices for gemini-3.5-transcribe-live. Agent Platform prices were not verified; check your Cloud billing." = "默认值是 Gemini API 官方标价（gemini-3.5-transcribe-live）。Agent Platform 价格未核实，以 Cloud 账单为准。";
+"Defaults are Google's list prices for %@, the same on Agent Platform and AI Studio." = "默认值是 Google 对 %@ 的官方标价，Agent Platform 和 AI Studio 相同。";
 "Dictation Shortcut" = "听写快捷键";
 "Edge Distance" = "边缘间距";
 "Endpoint (Optional)" = "端点（可选）";
@@ -41,7 +41,8 @@
 "Floating Window Style" = "浮窗样式";
 "Follow System" = "跟随系统";
 "Gemini counts 25 audio tokens per second." = "Gemini 按每秒 25 个音频 token 计费。";
-"Gemini realtime transcription over the Live WebSocket. Voice input only." = "通过 Live WebSocket 使用 Gemini 实时转写，仅支持语音输入。";
+"Pick a model or type any Live model ID. File models such as gemini-transcribe-1 are rejected here." = "可以从列表选，也可以直接输入任意 Live 模型 ID。gemini-transcribe-1 这类文件转写模型在这里连不上。";
+"Choose from List" = "从列表选择";
 "General" = "通用";
 "Google AI Studio" = "Google AI Studio";
 "Grant Accessibility first; the shortcut and the recorder both need it." = "请先授予辅助功能权限，快捷键和录制都需要它。";
@@ -80,7 +81,7 @@
 "Press shortcut…" = "请按下快捷键…";
 "Prices (USD per 1M tokens)" = "单价（美元 / 百万 tokens）";
 "Project ID or Number" = "项目 ID 或编号";
-"Push-to-talk dictation with Gemini 3.5 Transcribe Live." = "基于 Gemini 3.5 Transcribe Live 的按键说话听写。";
+"Push-to-talk dictation with Gemini Transcribe Live." = "基于 Gemini Transcribe Live 的按键说话听写。";
 "Quit Voxlet" = "退出 Voxlet";
 "Ready · %@" = "就绪 · %@";
 "Recent Sessions" = "最近记录";
@@ -252,3 +253,5 @@
 "The meeting is not finished" = "会议还没有结束";
 "If you quit now, its final transcript and notes will not be written." = "现在退出，就不会生成最终的转写和笔记。";
 "Quit Anyway" = "仍要退出";
+"Show" = "显示";
+"Hide" = "隐藏";

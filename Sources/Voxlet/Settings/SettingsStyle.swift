@@ -93,14 +93,18 @@ struct SettingsTextField: View {
     @Binding var text: String
     var secure = false
     var width: CGFloat? = nil
+    var suggestions: [String] = []
+    @State private var isRevealed = false
 
     var body: some View {
-        Group {
-            if secure {
+        HStack(spacing: 8) {
+            if secure && !isRevealed {
                 SecureField(placeholder, text: $text)
             } else {
                 TextField(placeholder, text: $text)
             }
+            if secure { revealButton }
+            if !suggestions.isEmpty { suggestionMenu }
         }
         .textFieldStyle(.plain)
         .font(.system(size: 13))
@@ -110,6 +114,38 @@ struct SettingsTextField: View {
             RoundedRectangle(cornerRadius: SettingsStyle.controlRadius, style: .continuous)
                 .fill(SettingsStyle.controlFill)
         )
+    }
+
+    private var revealButton: some View {
+        Button { isRevealed.toggle() } label: {
+            Image(systemName: isRevealed ? "eye.slash" : "eye")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .frame(width: 20, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isRevealed ? L10n.t("Hide") : L10n.t("Show"))
+        .accessibilityLabel(isRevealed ? L10n.t("Hide") : L10n.t("Show"))
+    }
+
+    private var suggestionMenu: some View {
+        Menu {
+            ForEach(suggestions, id: \.self) { suggestion in
+                Toggle(suggestion, isOn: Binding(get: { text == suggestion }, set: { _ in text = suggestion }))
+            }
+        } label: {
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 20, height: 32)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(L10n.t("Choose from List"))
     }
 }
 

@@ -14,13 +14,25 @@ enum GeminiProvider: String, CaseIterable, Identifiable {
     }
 }
 
+enum AgentPlatform {
+    static let multiRegions = ["us", "eu"]
+    static let defaultLocation = "us"
+
+    /// The `us` and `eu` multi-regions have hosts of their own; the shared host answers "model not found" for them.
+    static func host(location: String) -> String {
+        multiRegions.contains(location) ? "aiplatform.\(location).rep.googleapis.com" : "aiplatform.googleapis.com"
+    }
+
+    static func liveEndpoint(location: String) -> String {
+        "wss://\(host(location: location))/ws/google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent"
+    }
+}
+
 struct GeminiLiveConfig {
-    static let defaultModel = "gemini-3.5-transcribe-live"
-    static let defaultLocation = "global"
+    static let defaultModel = "gemini-transcribe-live-1"
+    static let knownModels = [defaultModel, "gemini-3.5-transcribe-live"]
     static let aiStudioEndpoint =
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
-    static let agentPlatformEndpoint =
-        "wss://aiplatform.googleapis.com/ws/google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent"
 
     var provider: GeminiProvider
     var apiKey: String
@@ -36,7 +48,11 @@ struct GeminiLiveConfig {
     var endpoint: String {
         let custom = endpointOverride.trimmed
         if !custom.isEmpty { return custom }
-        return provider == .agentPlatform ? Self.agentPlatformEndpoint : Self.aiStudioEndpoint
+        return provider == .agentPlatform ? AgentPlatform.liveEndpoint(location: resolvedLocation) : Self.aiStudioEndpoint
+    }
+
+    private var resolvedLocation: String {
+        location.trimmed.isEmpty ? AgentPlatform.defaultLocation : location.trimmed
     }
 
     /// Agent Platform rejects `models/...` and bare `publishers/...` with 1007; it needs the full resource path.
@@ -48,8 +64,7 @@ struct GeminiLiveConfig {
         case .agentPlatform:
             if name.hasPrefix("projects/") { return name }
             let bare = name.replacingOccurrences(of: "models/", with: "")
-            let loc = location.trimmed.isEmpty ? Self.defaultLocation : location.trimmed
-            return "projects/\(project.trimmed)/locations/\(loc)/publishers/google/models/\(bare)"
+            return "projects/\(project.trimmed)/locations/\(resolvedLocation)/publishers/google/models/\(bare)"
         }
     }
 

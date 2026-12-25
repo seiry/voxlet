@@ -19,7 +19,7 @@ enum SelfTest {
             apiKey: env["VOXLET_API_KEY"] ?? "",
             model: env["VOXLET_MODEL"] ?? GeminiLiveConfig.defaultModel,
             project: env["VOXLET_PROJECT"] ?? "",
-            location: env["VOXLET_LOCATION"] ?? GeminiLiveConfig.defaultLocation,
+            location: env["VOXLET_LOCATION"] ?? AgentPlatform.defaultLocation,
             endpointOverride: env["VOXLET_ENDPOINT"] ?? "",
             languageCodes: RecognitionLanguage.codes(for: env["VOXLET_LANGUAGES"] ?? ""),
             // VOXLET_VOCABULARY (comma separated, may be empty) overrides the vocabulary file for repeatable runs.

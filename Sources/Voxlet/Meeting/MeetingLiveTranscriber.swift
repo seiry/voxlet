@@ -445,7 +445,7 @@ private final class LiveConnection: NSObject, URLSessionWebSocketDelegate {
         guard let container = (object[camel] ?? object[snake]) as? [String: Any],
               let text = (container["text"] as? String)?.trimmed, !text.isEmpty
         else { return nil }
-        return text
+        return ChinesePunctuation.normalize(text)
     }
 
     func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask,

@@ -141,9 +141,10 @@ enum MeetingPrompts {
     }
 }
 
-/// Offline transcription with Vertex gemini-3.5-transcribe: more accurate than the live model, and the only one
+/// Offline transcription with Vertex gemini-transcribe-1: more accurate than the live model, and the only one
 /// that can tell speakers apart. Agent Platform only; the request shape was captured from google-genai.
 struct MeetingOfflineTranscriber {
+    static let model = "gemini-transcribe-1"
     /// 14 minutes, under the 15-minute limit for diarization on Agent Platform. VOXLET_OFFLINE_CHUNK_SECONDS lets
     /// the self-test exercise several chunks with a short meeting.
     static var chunkSeconds: TimeInterval {
@@ -151,14 +152,17 @@ struct MeetingOfflineTranscriber {
     }
     var apiKey: String
     var languageCodes: [String]
+    var location: String
 
     static var current: MeetingOfflineTranscriber {
         let env = ProcessInfo.processInfo.environment
         let configured = RecognitionLanguage.codes(for: Prefs.string(Prefs.recognitionLanguage))
+        let preferred = Prefs.string(Prefs.vertexLocation).trimmed
         // Without language codes, diarized output comes back in Traditional Chinese.
         return MeetingOfflineTranscriber(
             apiKey: env["VOXLET_API_KEY"] ?? Keychain.apiKey ?? "",
-            languageCodes: configured.isEmpty ? ["zh-CN", "en-US"] : configured
+            languageCodes: configured.isEmpty ? ["zh-CN", "en-US"] : configured,
+            location: AgentPlatform.multiRegions.contains(preferred) ? preferred : AgentPlatform.defaultLocation
         )
     }
 
@@ -221,7 +225,7 @@ struct MeetingOfflineTranscriber {
 
     private func request(_ audio: Data, diarize: Bool) async throws -> [Part] {
         guard !apiKey.trimmed.isEmpty else { throw VoxletError(L10n.t("Enter your Gemini API key in Settings → Model first.")) }
-        let url = URL(string: "https://aiplatform.googleapis.com/v1beta1/publishers/google/models/gemini-3.5-transcribe:generateContent")!
+        let url = URL(string: "https://\(AgentPlatform.host(location: location))/v1beta1/publishers/google/models/\(Self.model):generateContent")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 600

@@ -1,10 +1,10 @@
 import Foundation
 
-/// Defaults are the Gemini API list prices for gemini-3.5-transcribe-live (ai.google.dev/gemini-api/docs/pricing,
-/// read 2026-10-20). Agent Platform pricing was not verified, so both are editable in Settings → Usage.
+/// Google's list prices for `GeminiLiveConfig.defaultModel`, read 2026-12-25:
+/// aistudio.google.com/docs/pricing and cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
 enum Pricing {
-    static let defaultAudioInputPerMillion = 3.50
-    static let defaultTextOutputPerMillion = 21.00
+    static let defaultAudioInputPerMillion = 2.50
+    static let defaultTextOutputPerMillion = 15.00
 
     static var audioInputPerMillion: Double { Prefs.double(Prefs.priceAudioInputPerMillion) }
     static var textOutputPerMillion: Double { Prefs.double(Prefs.priceTextOutputPerMillion) }
